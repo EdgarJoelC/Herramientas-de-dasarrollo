@@ -1,0 +1,15 @@
+services:
+  pos-app:
+    build: .
+    container_name: los-alamos-pos
+    ports:
+      - "3000:3000"
+    volumes:
+      - pos_data:/app/data
+    environment:
+      - PORT=3000
+      - DATA_DIR=/app/data
+    restart: unless-stopped
+
+volumes:
+  pos_data:

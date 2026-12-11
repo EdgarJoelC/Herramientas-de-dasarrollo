@@ -1,0 +1,13 @@
+{
+  "name": "los-alamos-pos",
+  "version": "1.0.0",
+  "description": "Sistema de gestion de ventas y control de mesas - Restaurante Los Alamos de Pilcomayo",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test src/server.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

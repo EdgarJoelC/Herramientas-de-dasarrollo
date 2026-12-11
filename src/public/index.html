@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Los Álamos de Pilcomayo — POS</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #121212; color: #f3f3f3; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #1e1e1e; border: 1px solid #333; border-radius: 8px; padding: 16px; }
+    .libre { border-left: 5px solid #22c55e; }
+    .ocupada { border-left: 5px solid #ef4444; }
+    button { padding: 8px 14px; border: none; border-radius: 6px; cursor: pointer; background: #3b82f6; color: #fff; }
+    select, input { padding: 8px; border-radius: 6px; border: 1px solid #444; background: #2a2a2a; color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border-bottom: 1px solid #333; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>Restaurante Los Álamos de Pilcomayo — Punto de Venta</h1>
+  <div id="mesas" class="grid"></div>
+
+  <div class="card">
+    <h2>Registrar Pedido</h2>
+    <select id="mesaSelect"></select>
+    <select id="prodSelect"></select>
+    <input id="cantInput" type="number" min="1" value="1" />
+    <button onclick="crearPedido()">Enviar Pedido</button>
+  </div>
+
+  <div class="card" style="margin-top: 16px;">
+    <h2>Pedidos y Caja</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Mesa</th><th>Total</th><th>Estado</th><th>Acción</th></tr></thead>
+      <tbody id="pedidosBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function cargar() {
+      const res = await fetch('/api/estado');
+      const data = await res.json();
+
+      document.getElementById('mesas').innerHTML = data.mesas.map(m => `
+        <div class="card ${m.estado === 'Libre' ? 'libre' : 'ocupada'}">
+          <strong>Mesa ${m.numero}</strong> (${m.capacidad} pers.)<br/>
+          Estado: <b>${m.estado}</b>
+        </div>
+      `).join('');
+
+      document.getElementById('mesaSelect').innerHTML = data.mesas
+        .map(m => `<option value="${m.id}">Mesa ${m.numero} (${m.estado})</option>`).join('');
+
+      document.getElementById('prodSelect').innerHTML = data.productos
+        .map(p => `<option value="${p.id}">${p.nombre} — S/ ${p.precio.toFixed(2)} (Stock: ${p.stock})</option>`).join('');
+
+      document.getElementById('pedidosBody').innerHTML = data.pedidos.map(p => `
+        <tr>
+          <td>#${p.id_pedido}</td>
+          <td>Mesa ${p.numero_mesa}</td>
+          <td>S/ ${p.total.toFixed(2)}</td>
+          <td>${p.estado}</td>
+          <td>${p.estado === 'Abierto' ? `<button onclick="cobrar(${p.id_pedido})">Cobrar</button>` : 'Emitido'}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function crearPedido() {
+      await fetch('/api/pedidos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id_mesa: Number(document.getElementById('mesaSelect').value),
+          mesero: 'Mesero Web',
+          items: [{ id_producto: Number(document.getElementById('prodSelect').value), cantidad: Number(document.getElementById('cantInput').value) }]
+        })
+      });
+      cargar();
+    }
+
+    async function cobrar(id) {
+      await fetch(`/api/pedidos/${id}/cobrar`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo_comprobante: 'Boleta', metodo_pago: 'Efectivo' })
+      });
+      cargar();
+    }
+
+    cargar();
+  </script>
+</body>
+</html>
